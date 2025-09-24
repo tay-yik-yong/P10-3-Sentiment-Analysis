@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>Sentiment Analysis – HuggingFace ML + Features</title>
+    <style>
+        textarea {width: 100%; height: 150px; font-size: 1.1em;}
+        .positive {color: green;}
+        .negative {color: red;}
+        .mixed {color: orange;}
+        .score-positive {color: green;}
+        .score-negative {color: red;}
+        .sentence-score {font-size: 0.9em; padding: 2px;}
+    </style>
+</head>
+<body>
+    <h1>Sentiment Analysis with HuggingFace ML & Features</h1>
+    <form method="POST">
+        <textarea name="input_text" placeholder="Enter movie review here...">{{ input_text }}</textarea>
+        <br>
+        <button type="submit">Analyze Sentiment</button>
+    </form>
+
+    {% if cleaned_text %}
+        <h3>Cleaned Text for Analysis</h3>
+        <p>{{ cleaned_text }}</p>
+    {% endif %}
+
+    {% if overall_label %}
+        <h2>Overall Sentiment:
+            <span class="{% if overall_label == 'Positive' %}positive{% elif overall_label == 'Negative' %}negative{% else %}mixed{% endif %}">
+                {{ overall_label }}
+            </span> (Score: {{ '%.3f'|format(result.compound_score) }})
+        </h2>
+    {% endif %}
+
+    {% if result %}
+        <h3>Most Positive Sentence</h3>
+        <p class="positive">{{ result.most_pos_sentence }}</p>
+
+        <h3>Most Negative Sentence</h3>
+        <p class="negative">{{ result.most_neg_sentence }}</p>
+
+        <h3>Sentence-level Sentiment Scores</h3>
+        <ul>
+            {% for sentence, score in result.sentence_scores %}
+                <li class="sentence-score {% if score > 0.1 %}score-positive{% elif score < -0.1 %}score-negative{% endif %}">
+                    "{{ sentence }}" - {{ '%.3f'|format(score) }}
+                </li>
+            {% endfor %}
+        </ul>
+
+        <h3>Sliding Window Sentiment (3-sentence windows per paragraph)</h3>
+        <ul>
+            {% for window in result.paragraph_windows %}
+                <li>
+                    {% if window %}
+                        Max window: sentences {{ window[0][0]+1 }} to {{ window[0][1]+1 }}, 
+                        Min window: sentences {{ window[1][0]+1 }} to {{ window[1][1]+1 }}
+                    {% else %}
+                        Not enough sentences for sliding window
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+
+        <h3>Arbitrary Length Sentiment Segments (Kadane’s algorithm)</h3>
+        <ul>
+            {% for max_seg, min_seg in result.paragraph_arbitrary %}
+                <li>
+                    Max segment: 
+                    {% if max_seg %}
+                        sentences {{ max_seg[0]+1 }} to {{ max_seg[1]+1 }}
+                    {% else %}
+                        N/A
+                    {% endif %}
+                    ,
+                    Min segment: 
+                    {% if min_seg %}
+                        sentences {{ min_seg[0]+1 }} to {{ min_seg[1]+1 }}
+                    {% else %}
+                        N/A
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+
+        <h3>Word Break Segmentations for First Sentence (No spaces)</h3>
+        {% if result.word_break_results %}
+            <ul>
+                {% for segment in result.word_break_results[:10] %}
+                    <li>{{ segment }}</li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>No valid segmentations found.</p>
+        {% endif %}
+    {% endif %}
+</body>
+</html>
